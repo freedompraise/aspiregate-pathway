@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
+import { track } from "@/lib/analytics";
 import { FORMS } from "@/lib/formspree";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 
@@ -195,7 +196,17 @@ const Contact = () => (
           description="Tell us how we can help. We read every enquiry and reply as soon as we can."
         />
         <Card className="mt-8 p-6 md:p-8 border-border/60 shadow-card">
-          <form action={FORMS.contact} method="POST" className="space-y-5">
+          <form
+            action={FORMS.contact}
+            method="POST"
+            className="space-y-5"
+            onSubmit={(event) =>
+              track("generate_lead", {
+                form_name: "contact",
+                lead_type: String(new FormData(event.currentTarget).get("lead_type") ?? ""),
+              })
+            }
+          >
             <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             <input type="hidden" name="form_type" value="contact" />
             <input type="hidden" name="_subject" value="New contact message — AspireGate" />

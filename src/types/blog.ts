@@ -28,6 +28,7 @@ export interface BlogPostCard {
   tags?: string[] | null;
   category?: BlogCategoryRef | null;
   author?: BlogAuthorRef | null;
+  views?: number | null;
 }
 
 export interface BlogPostDetail extends BlogPostCard {

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import { Choice } from "@/components/canadaReadiness/Choice";
+import { ProgramSearch } from "@/components/site/ProgramSearch";
 import { assessCanadaReadiness, computeFinancial } from "@/data/canadaReadiness/engine";
 import {
   FAMILY_SIZE_OPTIONS,
@@ -25,6 +26,7 @@ import {
   type CanadaAnswers,
   type CategoryKey,
 } from "@/data/canadaReadiness/types";
+import { track } from "@/lib/analytics";
 import { FORMS, submitForm } from "@/lib/formspree";
 
 const CATEGORY_LABELS: Record<CategoryKey, string> = {
@@ -95,10 +97,18 @@ export function CanadaReadinessCalculator() {
   const liveFinance = useMemo(() => computeFinancial(answers), [answers]);
 
   const finish = (nextAnswers: CanadaAnswers) => {
-    setResult(assessCanadaReadiness(nextAnswers));
+    const assessed = assessCanadaReadiness(nextAnswers);
+    setResult(assessed);
+    track("canada_check_complete", {
+      readiness_band: assessed.status,
+      readiness_score: assessed.status === "out_of_scope" ? undefined : assessed.score,
+      programme_level: nextAnswers.programmeLevel,
+      province: nextAnswers.province,
+    });
   };
 
   const advance = (nextAnswers: CanadaAnswers) => {
+    if (cursor === 0) track("canada_check_start", { apply_from: nextAnswers.applyFrom });
     if (isOutOfScope(nextAnswers) || cursor >= visibleQuestionIds(nextAnswers).length - 1) {
       finish(nextAnswers);
       return;
@@ -152,6 +162,7 @@ export function CanadaReadinessCalculator() {
         required_funds: result.financial?.requiredFunds,
         available_funds: result.financial?.availableFunds,
       });
+      track("generate_lead", { form_name: "canada_readiness", readiness_band: result.status });
       setLeadSent(true);
     } finally {
       setLeadBusy(false);
@@ -174,6 +185,7 @@ export function CanadaReadinessCalculator() {
         {result ? (
           <ResultPanel
             result={result}
+            needsSchool={answers.schoolStatus === "none" || answers.schoolStatus === "chosen"}
             lead={lead}
             setLead={setLead}
             leadSent={leadSent}
@@ -500,6 +512,7 @@ export function CanadaReadinessCalculator() {
 
 function ResultPanel({
   result,
+  needsSchool,
   lead,
   setLead,
   leadSent,
@@ -508,6 +521,7 @@ function ResultPanel({
   onRestart,
 }: {
   result: AssessmentResult;
+  needsSchool: boolean;
   lead: { name: string; email: string; whatsapp: string; country: string };
   setLead: (lead: { name: string; email: string; whatsapp: string; country: string }) => void;
   leadSent: boolean;
@@ -601,6 +615,18 @@ function ResultPanel({
             ))}
           </ul>
         </div>
+      )}
+
+      {needsSchool && !outOfScope && (
+        <ProgramSearch
+          placement="canada_check_result"
+          defaultCountries={["Canada"]}
+          showCountryPicker={false}
+          eyebrow="Next step"
+          title="Find a Canadian school first"
+          description="A letter of acceptance is the first thing your file needs. Search Canadian programmes, then send us the ones you like."
+          className="p-0 border-0 shadow-none md:p-0"
+        />
       )}
 
       <div className="rounded-2xl border border-border/60 p-5">

@@ -17,6 +17,7 @@ import {
   PREFERRED_COUNTRIES,
   PREVIOUS_COURSE_FIELDS,
 } from "@/lib/applyNowFormOptions";
+import { track } from "@/lib/analytics";
 import { FORMS } from "@/lib/formspree";
 import { cn } from "@/lib/utils";
 
@@ -139,7 +140,15 @@ export function ApplyNowForm() {
     if (Object.keys(errors).length > 0) {
       event.preventDefault();
       setCourseErrors(errors);
+      return;
     }
+
+    const data = new FormData(event.currentTarget);
+    track("generate_lead", {
+      form_name: "apply_now",
+      preferred_country: String(data.get("preferred_country") ?? ""),
+      highest_qualification: String(data.get("highest_qualification") ?? ""),
+    });
   };
 
   return (

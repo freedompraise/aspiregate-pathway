@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ENGLISH_TESTS, formatNgn, formatUsd, type EnglishTest } from "@/data/englishTests";
+import { track } from "@/lib/analytics";
 import { getUsdToNgnRate, usdToNaira, usdToNgnKobo } from "@/lib/exchangeRate";
 import { FORMS, submitForm } from "@/lib/formspree";
 import { SITE_CONFIG } from "@/lib/siteConfig";
@@ -247,6 +248,12 @@ export function TestVoucherOffers() {
   }, []);
 
   const openTest = (test: EnglishTest) => {
+    track("begin_checkout", {
+      currency: "USD",
+      value: test.priceUSD,
+      item_id: test.id,
+      item_name: test.title,
+    });
     setSelected(test);
     setError(null);
     setPaidReference(null);
@@ -329,6 +336,13 @@ export function TestVoucherOffers() {
           const paidRef = response.reference || reference;
           setPaidReference(paidRef);
           setSubmitting(false);
+          track("purchase", {
+            transaction_id: paidRef,
+            currency: "NGN",
+            value: amountNaira,
+            item_id: selected.id,
+            item_name: selected.title,
+          });
           void submitForm(FORMS.test, {
             form_type: "test_voucher",
             payload_version: 1,
@@ -391,6 +405,7 @@ export function TestVoucherOffers() {
       return;
     }
 
+    track("voucher_payment_help", { item_id: selected.id, issue: helpIssue });
     window.open(helpWhatsappUrl, "_blank", "noopener,noreferrer");
     setHelpSent(true);
   };

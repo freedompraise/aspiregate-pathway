@@ -35,6 +35,15 @@ import {
 import { ApplyNowLink } from "@/components/site/ApplyNowLink";
 import { ReadinessPromo } from "@/components/canadaReadiness/ReadinessPromo";
 import { SITE_CONFIG } from "@/lib/siteConfig"; 
+import { ProgramSearch, type ProgramSearchCountry } from "@/components/site/ProgramSearch";
+
+const SEARCHABLE_COUNTRY: Record<string, ProgramSearchCountry | undefined> = {
+  uk: "United Kingdom",
+  canada: "Canada",
+  usa: "USA",
+  australia: "Australia",
+  ireland: "Ireland",
+};
 
 const initialQuiz: QuizAnswers = {
   budget: null,
@@ -67,6 +76,13 @@ const Destinations = () => {
   const [quizStep, setQuizStep] = useState(0);
   const [quiz, setQuiz] = useState<QuizAnswers>(initialQuiz);
   const [quizFinished, setQuizFinished] = useState(false);
+
+  const programSearchRef = useRef<HTMLElement>(null);
+  const [searchCountries, setSearchCountries] = useState<ProgramSearchCountry[]>([]);
+  const searchProgramsIn = (country: ProgramSearchCountry) => {
+    setSearchCountries([country]);
+    setTimeout(() => programSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   const scrollTo = (el: HTMLElement | null) => {
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -595,12 +611,29 @@ const Destinations = () => {
                   <span className="font-semibold text-primary">{d.name}</span>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <DestinationDetailPanel destination={d} onAddCompare={() => addToCompare(d.slug)} inCompare={compareSlugs.includes(d.slug)} />
+                  <DestinationDetailPanel
+                    destination={d}
+                    onAddCompare={() => addToCompare(d.slug)}
+                    inCompare={compareSlugs.includes(d.slug)}
+                    onSearchPrograms={
+                      SEARCHABLE_COUNTRY[d.slug] ? () => searchProgramsIn(SEARCHABLE_COUNTRY[d.slug]!) : undefined
+                    }
+                  />
                 </AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
         </div>
+      </section>
+
+      <section ref={programSearchRef} id="program-search" className="container scroll-mt-20 py-14 md:py-18">
+        <ProgramSearch
+          key={searchCountries.join(",")}
+          placement="destinations"
+          defaultCountries={searchCountries}
+          title="Narrowed it down? Search real programmes."
+          description="Pick a country and see actual courses, schools, and intakes. Send us the ones you like and we’ll check your fit."
+        />
       </section>
 
       <section className="container py-14 md:py-18" aria-labelledby="goals-heading">
@@ -778,10 +811,12 @@ function DestinationDetailPanel({
   destination: d,
   onAddCompare,
   inCompare,
+  onSearchPrograms,
 }: {
   destination: Destination;
   onAddCompare: () => void;
   inCompare: boolean;
+  onSearchPrograms?: () => void;
 }) {
   return (
     <div className="space-y-6 pb-2">
@@ -833,6 +868,11 @@ function DestinationDetailPanel({
         <Button type="button" variant="secondary" size="sm" onClick={onAddCompare}>
           {inCompare ? "Remove from Compare" : "Add to Compare"}
         </Button>
+        {onSearchPrograms && (
+          <Button type="button" variant="outline" size="sm" onClick={onSearchPrograms}>
+            Search programmes in {d.name}
+          </Button>
+        )}
         <Button asChild variant="cta" size="sm">
           <ApplyNowLink>
             Apply Now

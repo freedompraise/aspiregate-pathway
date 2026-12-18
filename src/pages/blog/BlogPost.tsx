@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
@@ -14,6 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { estimateReadingMinutes, extractTocFromPortableText, splitBodyForMidCta } from "@/lib/blogUtils";
 import { urlFor } from "@/lib/sanityImage";
 import { blogMsgs } from "@/lib/blogUserMessages";
+import { recordBlogView } from "@/lib/blogViews";
+import { track } from "@/lib/analytics";
+import { SITE_CONFIG } from "@/lib/siteConfig";
 import { postBySlugQuery, relatedPostsQuery } from "@/lib/sanityQueries";
 import { sanityClient, isSanityConfigured } from "@/lib/sanityClient";
 import type { BlogPostCard, BlogPostDetail } from "@/types/blog";
@@ -48,6 +52,16 @@ const BlogPostPage = () => {
       }),
     enabled: Boolean(configured && slug && post?.categoryRef && post.slug),
   });
+
+  useEffect(() => {
+    if (!post?.slug) return;
+    recordBlogView(post.slug);
+    track("blog_view", {
+      post_slug: post.slug,
+      post_title: post.title,
+      post_category: post.category?.title ?? undefined,
+    });
+  }, [post?.slug, post?.title, post?.category?.title]);
 
   const seoTitle = post?.seoTitle?.trim() || (post?.title ? `${post.title} | AspireGate Blog` : "AspireGate Blog");
   const seoDescription = post?.seoDescription?.trim() || post?.excerpt?.trim() || "";
@@ -167,6 +181,9 @@ const BlogPostPage = () => {
                   </span>
                 ) : null}
                 <span>{readTime} min read</span>
+                {SITE_CONFIG.showBlogViews && typeof post.views === "number" && post.views > 0 ? (
+                  <span>{post.views.toLocaleString()} views</span>
+                ) : null}
               </div>
               {post.author?.name ? (
                 <div className="mt-6 flex items-center gap-3">

@@ -1,6 +1,8 @@
 export const SITE_CONFIG = {
   applyNowPath: "/apply_now",
   canadaReadinessPath: "/canada-readiness",
+  /** Views are always counted in Sanity; flip this to show them to readers. */
+  showBlogViews: false,
   primaryEmail: "admin@aspiregateservices.com",
   consultationEmail: "info@aspiregateservices.com",
   partnershipEmail: "partners@aspiregateservices.com",

@@ -59,7 +59,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "Oxford’s online English test for university offers — listening, reading, language, and speaking, from home.",
-    priceUSD: 130.3,
+    priceUSD: 97.5,
     available: true,
     image: "/tests/oxford-ellt.jpg",
     imageAlt: "Library shelves in a university reading room",
@@ -72,7 +72,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "The English test 11,000+ schools already know by name. If TOEFL is on your checklist, this is the moment to book it.",
-    priceUSD: 163.88,
+    priceUSD: 147.5,
     available: true,
     image: "/tests/toefl-ibt.jpg",
     imageAlt: "Students studying together in a bright classroom",
@@ -85,7 +85,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "Take it on your phone, get a score fast, and send it to 4,500+ schools. The easiest test on this page — and the kindest price.",
-    priceUSD: 60,
+    priceUSD: 52.5,
     available: true,
     image: "/tests/duolingo-det.jpg",
     imageAlt: "Hands holding a phone, the way the Duolingo English Test is taken",
@@ -98,7 +98,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "Master’s, MBA, or law school ahead? The GRE is still the test they ask for. Lock in this price before you start revising.",
-    priceUSD: 240.5,
+    priceUSD: 234.5,
     available: true,
     image: "/tests/ets-gre.jpg",
     imageAlt: "Graduates celebrating after a university programme",
@@ -111,7 +111,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "Built for life in Canada — work, study, everyday English. IRCC accepts it. If Canada is the plan, book this while the price is kind.",
-    priceUSD: 178.34,
+    priceUSD: 142.5,
     available: true,
     image: "/tests/celpip-general.jpg",
     imageAlt: "Toronto skyline, a reminder of study and work routes in Canada",

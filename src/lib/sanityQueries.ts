@@ -15,7 +15,8 @@ const postCardFields = `
   featuredImageAlt,
   tags,
   "category": category->{ title, "slug": slug.current },
-  "author": author->{ name, role, image }
+  "author": author->{ name, role, image },
+  "views": *[_type == "postViews" && _id == "postViews-" + ^._id][0].count
 `;
 
 export const allPublishedPostsQuery = `*[${publishedPostFilter}] | order(publishedAt desc) {

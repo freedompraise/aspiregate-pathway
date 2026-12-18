@@ -19,6 +19,7 @@ import SectionHeading from "@/components/site/SectionHeading";
 import CTASection from "@/components/site/CTASection";
 import { CountryFlag, type CountryCode } from "@/components/site/CountryFlag";
 import { ReadinessPromo } from "@/components/canadaReadiness/ReadinessPromo";
+import { ProgramSearch } from "@/components/site/ProgramSearch";
 import { ENGLISH_TESTS, formatUsd } from "@/data/englishTests";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import heroImg from "@/assets/hero-student.jpg";
@@ -250,6 +251,12 @@ const Index = () => (
           <Link to="/destinations">Compare Study Destinations <ArrowRight className="h-4 w-4" /></Link>
         </Button>
       </div>
+      <ProgramSearch
+        placement="home"
+        className="mt-14"
+        title="Already know what you want to study?"
+        description="Search programmes across the UK, Canada, the USA, Australia, and Ireland. Send us what you find and we’ll take it from there."
+      />
     </section>
 
     {/* BLOG */}

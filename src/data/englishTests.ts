@@ -4,12 +4,16 @@ export type EnglishTest = {
   vendor: string;
   category: "Tests";
   description: string;
+  /** Fallback only. The live price comes from the `voucherPrice` documents in Sanity, synced daily from ApplyBoard. */
   priceUSD: number;
+  /** Fallback only, like `priceUSD`. */
   available: boolean;
   image: string;
   imageAlt: string;
   /** Bright accent for the card, as an HSL-friendly hex. */
   accent: string;
+  /** The matching product on tests.applyboard.com, whose Nigeria voucher the daily sync reads. */
+  partnerHandle: string;
 };
 
 export const ENGLISH_TESTS: EnglishTest[] = [
@@ -20,11 +24,12 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "A computer test schools and visa teams already recognise. Quick to sit, widely accepted, and priced better than the usual fee.",
-    priceUSD: 152.5,
+    priceUSD: 157.5,
     available: true,
     image: "/tests/pte-core.jpg",
     imageAlt: "Student working on a laptop during a computer-based English test",
     accent: "#0b6bcb",
+    partnerHandle: "pte-exam-voucher-core",
   },
   {
     id: "pte-ukvi",
@@ -33,11 +38,12 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "UK plans? This is the Pearson test made for UK visa applications. Same trusted format, a price worth grabbing now.",
-    priceUSD: 152.5,
-    available: true,
+    priceUSD: 157.5,
+    available: false,
     image: "/tests/pte-ukvi.jpg",
     imageAlt: "Laptop on a desk ready for an online English exam",
     accent: "#5b21b6",
+    partnerHandle: "pte-exam-voucher-ukvi-1",
   },
   {
     id: "pte-academic",
@@ -46,11 +52,12 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "The PTE universities ask for when you apply. Results come back fast, and this voucher price will not last.",
-    priceUSD: 152.5,
+    priceUSD: 157.5,
     available: true,
     image: "/tests/pte-academic.jpg",
     imageAlt: "Person writing notes while preparing for an English exam",
     accent: "#0f766e",
+    partnerHandle: "pearson-pte",
   },
   {
     id: "oxford-ellt",
@@ -64,6 +71,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     image: "/tests/oxford-ellt.jpg",
     imageAlt: "Library shelves in a university reading room",
     accent: "#1e3a8a",
+    partnerHandle: "oxford-ellt-digital",
   },
   {
     id: "toefl-ibt",
@@ -72,11 +80,12 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     category: "Tests",
     description:
       "The English test 11,000+ schools already know by name. If TOEFL is on your checklist, this is the moment to book it.",
-    priceUSD: 147.5,
+    priceUSD: 162.5,
     available: true,
     image: "/tests/toefl-ibt.jpg",
     imageAlt: "Students studying together in a bright classroom",
     accent: "#be123c",
+    partnerHandle: "toefl",
   },
   {
     id: "duolingo-det",
@@ -90,6 +99,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     image: "/tests/duolingo-det.jpg",
     imageAlt: "Hands holding a phone, the way the Duolingo English Test is taken",
     accent: "#15803d",
+    partnerHandle: "duolingo-english-test-det",
   },
   {
     id: "ets-gre",
@@ -103,6 +113,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     image: "/tests/ets-gre.jpg",
     imageAlt: "Graduates celebrating after a university programme",
     accent: "#1d4ed8",
+    partnerHandle: "gre-exam-voucher",
   },
   {
     id: "celpip-general",
@@ -116,6 +127,7 @@ export const ENGLISH_TESTS: EnglishTest[] = [
     image: "/tests/celpip-general.jpg",
     imageAlt: "Toronto skyline, a reminder of study and work routes in Canada",
     accent: "#c2410c",
+    partnerHandle: "celpip-exam-voucher",
   },
 ];
 

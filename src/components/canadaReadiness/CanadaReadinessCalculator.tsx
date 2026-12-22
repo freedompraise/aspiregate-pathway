@@ -620,9 +620,8 @@ function ResultPanel({
       {needsSchool && !outOfScope && (
         <ProgramSearch
           placement="canada_check_result"
-          defaultCountries={["Canada"]}
+          defaultCountries={["CA"]}
           showCountryPicker={false}
-          eyebrow="Next step"
           title="Find a Canadian school first"
           description="A letter of acceptance is the first thing your file needs. Search Canadian programmes, then send us the ones you like."
           className="p-0 border-0 shadow-none md:p-0"

@@ -11,13 +11,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ENGLISH_TESTS, formatNgn, formatUsd, type EnglishTest } from "@/data/englishTests";
+import { formatNgn, formatUsd, type EnglishTest } from "@/data/englishTests";
+import { useVoucherTests } from "@/hooks/useVoucherTests";
 import { track } from "@/lib/analytics";
-import { getUsdToNgnRate, usdToNaira, usdToNgnKobo } from "@/lib/exchangeRate";
-import { FORMS, submitForm } from "@/lib/formspree";
+import { getUsdToNgnRate, usdToNaira } from "@/lib/exchangeRate";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 
-const PAYSTACK_PUBLIC_KEY = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY?.trim() ?? "";
+const PAYSTACK_SCRIPT = "https://js.paystack.co/v2/inline.js";
 
 const PAYMENT_ISSUES = [
   "My card was declined",
@@ -27,38 +27,52 @@ const PAYMENT_ISSUES = [
   "Something else",
 ] as const;
 
-type PaystackResponse = { reference?: string };
-
-type PaystackPopApi = {
-  setup: (options: Record<string, unknown>) => { openIframe: () => void };
+type PaystackPopup = {
+  resumeTransaction: (
+    accessCode: string,
+    callbacks: {
+      onSuccess?: (transaction: { reference?: string }) => void;
+      onCancel?: () => void;
+      onError?: (error: { message?: string }) => void;
+    },
+  ) => unknown;
 };
 
 declare global {
   interface Window {
-    PaystackPop?: PaystackPopApi;
+    PaystackPop?: new () => PaystackPopup;
   }
 }
 
-function loadPaystack(): Promise<PaystackPopApi> {
+type CheckoutResponse = { accessCode?: string; reference?: string; amountNgn?: number; error?: string };
+
+let paystackScript: Promise<new () => PaystackPopup> | null = null;
+
+function loadPaystack(): Promise<new () => PaystackPopup> {
   if (window.PaystackPop) return Promise.resolve(window.PaystackPop);
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[src="https://js.paystack.co/v1/inline.js"]');
-    const finish = () => {
-      if (window.PaystackPop) resolve(window.PaystackPop);
-      else reject(new Error("Paystack did not load"));
-    };
-    if (existing) {
-      existing.addEventListener("load", finish, { once: true });
-      existing.addEventListener("error", () => reject(new Error("Paystack failed to load")), { once: true });
-      return;
-    }
+  paystackScript ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "https://js.paystack.co/v1/inline.js";
+    script.src = PAYSTACK_SCRIPT;
     script.async = true;
-    script.onload = finish;
+    script.onload = () => (window.PaystackPop ? resolve(window.PaystackPop) : reject(new Error("Paystack did not load")));
     script.onerror = () => reject(new Error("Paystack failed to load"));
     document.body.appendChild(script);
   });
+  paystackScript.catch(() => {
+    paystackScript = null;
+  });
+  return paystackScript;
+}
+
+async function startCheckout(payload: Record<string, string>): Promise<CheckoutResponse> {
+  const response = await fetch("/api/voucher-checkout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = (await response.json().catch(() => ({}))) as CheckoutResponse;
+  if (!response.ok || !data.accessCode) throw new Error(data.error || "Payment could not start.");
+  return data;
 }
 
 function paymentHelpWhatsappUrl(input: {
@@ -218,7 +232,9 @@ function ContactFields({
 
 export function TestVoucherOffers() {
   const formId = useId();
-  const [selected, setSelected] = useState<EnglishTest | null>(null);
+  const tests = useVoucherTests();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = tests.find((test) => test.id === selectedId) ?? null;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -226,7 +242,6 @@ export function TestVoucherOffers() {
   const [error, setError] = useState<string | null>(null);
   const [paidReference, setPaidReference] = useState<string | null>(null);
   const [rate, setRate] = useState<number | null>(null);
-  const [rateError, setRateError] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpIssue, setHelpIssue] = useState("");
   const [helpNote, setHelpNote] = useState("");
@@ -239,9 +254,7 @@ export function TestVoucherOffers() {
       .then((next) => {
         if (!cancelled) setRate(next);
       })
-      .catch(() => {
-        if (!cancelled) setRateError(true);
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -254,7 +267,8 @@ export function TestVoucherOffers() {
       item_id: test.id,
       item_name: test.title,
     });
-    setSelected(test);
+    void loadPaystack().catch(() => undefined);
+    setSelectedId(test.id);
     setError(null);
     setPaidReference(null);
     setHelpOpen(false);
@@ -266,7 +280,7 @@ export function TestVoucherOffers() {
 
   const closeDialog = (open: boolean) => {
     if (open) return;
-    setSelected(null);
+    setSelectedId(null);
     setSubmitting(false);
     setError(null);
     setPaidReference(null);
@@ -292,81 +306,38 @@ export function TestVoucherOffers() {
       setError(invalid);
       return;
     }
-    if (!PAYSTACK_PUBLIC_KEY) {
-      setError("Card payment isn't available right now. Send your details and we'll finish payment with you.");
-      setHelpOpen(true);
-      return;
-    }
-
     setSubmitting(true);
-    let ngnPerUsd: number;
+    const test = selected;
     try {
-      ngnPerUsd = await getUsdToNgnRate();
-      setRate(ngnPerUsd);
-      setRateError(false);
-    } catch {
-      setSubmitting(false);
-      setRateError(true);
-      setError("Card payment isn’t available right now. Send your details and we’ll finish payment with you.");
-      return;
-    }
-
-    const amountKobo = usdToNgnKobo(selected.priceUSD, ngnPerUsd);
-    const amountNaira = amountKobo / 100;
-    try {
-      const paystack = await loadPaystack();
-      const reference = `AG-${selected.id}-${Date.now()}`;
-      const handler = paystack.setup({
-        key: PAYSTACK_PUBLIC_KEY,
-        email: mail,
-        amount: amountKobo,
-        currency: "NGN",
-        ref: reference,
-        metadata: {
-          custom_fields: [
-            { display_name: "Full name", variable_name: "full_name", value: name },
-            { display_name: "WhatsApp", variable_name: "whatsapp", value: phone },
-            { display_name: "Test", variable_name: "test", value: selected.title },
-            { display_name: "Amount USD", variable_name: "amount_usd", value: String(selected.priceUSD) },
-            { display_name: "Amount NGN", variable_name: "amount_ngn", value: String(amountNaira) },
-            { display_name: "Booking notes", variable_name: "booking_notes", value: bookingNotes.trim() },
-          ],
-        },
-        callback: (response: PaystackResponse) => {
-          const paidRef = response.reference || reference;
+      const [checkout, PaystackPop] = await Promise.all([
+        startCheckout({
+          testId: test.id,
+          fullName: name,
+          email: mail,
+          whatsapp: phone,
+          bookingNotes: bookingNotes.trim(),
+        }),
+        loadPaystack(),
+      ]);
+      new PaystackPop().resumeTransaction(checkout.accessCode!, {
+        onSuccess: (transaction) => {
+          const paidRef = transaction.reference || checkout.reference || "";
           setPaidReference(paidRef);
           setSubmitting(false);
           track("purchase", {
             transaction_id: paidRef,
             currency: "NGN",
-            value: amountNaira,
-            item_id: selected.id,
-            item_name: selected.title,
-          });
-          void submitForm(FORMS.test, {
-            form_type: "test_voucher",
-            payload_version: 1,
-            _subject: `Test voucher paid — ${selected.title}`,
-            test: selected.title,
-            test_id: selected.id,
-            amount_usd: selected.priceUSD,
-            amount_ngn: amountNaira,
-            currency: "NGN",
-            full_name: name,
-            email: mail,
-            whatsapp: phone,
-            booking_notes: bookingNotes.trim(),
-            preferred_city: "",
-            preferred_month: "",
-            id_document_name: "",
-            paystack_reference: paidRef,
+            value: checkout.amountNgn,
+            item_id: test.id,
+            item_name: test.title,
           });
         },
-        onClose: () => {
+        onCancel: () => setSubmitting(false),
+        onError: () => {
           setSubmitting(false);
+          setError("Payment could not start. Try again, or tell us and we'll take payment another way.");
         },
       });
-      handler.openIframe();
     } catch {
       setSubmitting(false);
       setError("Payment could not start. Check your connection, or tell us and we'll take payment another way.");
@@ -413,7 +384,7 @@ export function TestVoucherOffers() {
   return (
     <>
       <div className="mx-auto grid max-w-6xl gap-6">
-        {ENGLISH_TESTS.map((test) => (
+        {tests.map((test) => (
             <article key={test.id}>
               <div className="grid overflow-hidden rounded-3xl border border-border/60 bg-white shadow-card md:grid-cols-[minmax(240px,38%)_minmax(0,1fr)]">
                 <TestPhoto test={test} />
@@ -436,9 +407,16 @@ export function TestVoucherOffers() {
                         {formatUsd(test.priceUSD)}
                       </p>
                     </div>
-                    <Button type="button" variant="cta" size="lg" className="min-w-44" onClick={() => openTest(test)}>
-                      Book this test
-                      <ArrowRight className="h-4 w-4" />
+                    <Button
+                      type="button"
+                      variant="cta"
+                      size="lg"
+                      className="min-w-44"
+                      disabled={!test.available}
+                      onClick={() => openTest(test)}
+                    >
+                      {test.available ? "Book this test" : "Not available right now"}
+                      {test.available && <ArrowRight className="h-4 w-4" />}
                     </Button>
                   </div>
                   <div className="mt-6 grid gap-2 text-sm text-foreground/80 sm:grid-cols-2">
@@ -581,23 +559,9 @@ export function TestVoucherOffers() {
                   onBookingNotes={setBookingNotes}
                 />
                 {error && <p className="text-sm text-destructive">{error}</p>}
-                {rate == null && rateError ? (
-                  <Button
-                    type="button"
-                    variant="cta"
-                    className="w-full"
-                    onClick={() => {
-                      setHelpOpen(true);
-                      setError(null);
-                    }}
-                  >
-                    Tell us and we'll sort payment
-                  </Button>
-                ) : (
-                  <Button type="submit" variant="cta" className="w-full" disabled={submitting}>
-                    {submitting ? "Opening payment…" : `Pay ${formatUsd(selected.priceUSD)}`}
-                  </Button>
-                )}
+                <Button type="submit" variant="cta" className="w-full" disabled={submitting}>
+                  {submitting ? "Opening payment…" : `Pay ${formatUsd(selected.priceUSD)}`}
+                </Button>
                 <button
                   type="button"
                   className="w-full text-sm font-medium text-primary underline-offset-4 hover:underline"
@@ -609,7 +573,8 @@ export function TestVoucherOffers() {
                   Having trouble paying?
                 </button>
                 <p className="text-xs text-muted-foreground">
-                  Once payment goes through, we buy the voucher and send the details to you.
+                  Pay by card, bank transfer or USSD. Once payment goes through, we buy the voucher and send the details to
+                  you.
                 </p>
               </form>
             </>

@@ -17,7 +17,7 @@ export function ReadinessPromo({
       <Link
         to={SITE_CONFIG.canadaReadinessPath}
         className={cn(
-          "group flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3 text-sm shadow-card transition-smooth hover:border-primary/40",
+          "group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm transition-smooth hover:border-primary",
           className,
         )}
       >
@@ -32,11 +32,10 @@ export function ReadinessPromo({
 
   if (tone === "banner") {
     return (
-      <div className={cn("rounded-3xl bg-primary px-6 py-7 text-primary-foreground md:px-8 md:py-8", className)}>
+      <div className={cn("rounded-md border-l-8 border-gold bg-primary px-6 py-7 text-primary-foreground md:px-8 md:py-8", className)}>
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent-glow">Free Canada check</p>
-            <h2 className="mt-2 text-2xl font-bold leading-tight md:text-3xl">See if your study-permit file is ready</h2>
+            <h2 className="text-3xl leading-none md:text-4xl">See if your Canada study-permit file is ready</h2>
             <p className="mt-3 text-sm text-primary-foreground/80 md:text-base">
               A short check of school, funds, purpose, and papers — before you spend the filing fee.
             </p>
@@ -52,10 +51,9 @@ export function ReadinessPromo({
   }
 
   return (
-    <div className={cn("rounded-3xl border border-border/60 bg-card p-6 shadow-card md:p-8", className)}>
+    <div className={cn("rounded-md border border-border bg-card p-6 md:p-8", className)}>
       <CountryFlag code="CA" className="h-8 w-auto" title="Canada" />
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-accent">Canada study permit</p>
-      <h2 className="mt-2 text-2xl font-bold text-primary">How ready is your Canada file?</h2>
+      <h2 className="mt-4 text-3xl leading-none text-primary">How ready is your Canada study-permit file?</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         A short check of school, funds, purpose, and papers. You leave with a score and a list of what still needs work.
       </p>

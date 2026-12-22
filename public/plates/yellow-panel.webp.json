@@ -1,0 +1,4 @@
+{
+  "prompt": "Use the provided crop as the approved visual reference and recreate it as a clean production asset: a single patch of plain-dyed wax-yellow cotton cloth (#e1a90f) with fine crackle grain and subtle cloth weave, with an irregular, hand-dyed, slightly ragged edge, the same silhouette as the yellow shape in the reference (wide, rounded, the right edge stepping in towards the bottom). Remove every piece of text, label, button, field and icon: the yellow cloth must be completely empty. Remove the indigo print around it: place the yellow cloth patch on a perfectly flat pure white (#ffffff) background with clear white margins on every side. No shadow, no other objects. (Reference: comp crop of region yellow-panel. Post-process: the harness image tool cannot output alpha, so the flat white ground was keyed to transparency by its blue channel, trimmed, and scaled to 1600x800.)\n",
+  "createdAt": "2026-12-22T14:03:11.209Z"
+}

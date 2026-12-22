@@ -38,11 +38,11 @@ import { SITE_CONFIG } from "@/lib/siteConfig";
 import { ProgramSearch, type ProgramSearchCountry } from "@/components/site/ProgramSearch";
 
 const SEARCHABLE_COUNTRY: Record<string, ProgramSearchCountry | undefined> = {
-  uk: "United Kingdom",
-  canada: "Canada",
-  usa: "USA",
-  australia: "Australia",
-  ireland: "Ireland",
+  uk: "GB",
+  canada: "CA",
+  usa: "US",
+  australia: "AU",
+  ireland: "IE",
 };
 
 const initialQuiz: QuizAnswers = {
